@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valk / Control</title>
+<link rel="stylesheet" href="/styles.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Your Valk controls, connected directly to your PC."><meta name="referrer" content="no-referrer"></head><body class="unpaired">
+<section class="connect-screen" id="connectScreen" aria-labelledby="connectTitle">
+<header class="connect-header"><a href="/" class="brand" aria-label="Valk home"><i class="mark" aria-hidden="true"></i>VALK</a><span>YOUR PERSONAL CONTROL ROOM</span></header>
+<div class="connect-layout"><div class="connect-copy"><p class="eyebrow">THE WEB COMPANION</p><h1 id="connectTitle">Your setup.<br>Your screen.<br><em>Your control.</em></h1><p>Keep Valk running on your other PC. Tune your settings here, with the same controls you already know.</p><div class="connection-details"><span>Direct local connection</span><span>Session-only pairing</span><span>Live desktop sync</span></div></div>
+<div class="connect-card"><div class="step-label">CONNECT YOUR VALK</div><h2>Bring your controls online.</h2><ol><li>Open <strong>Control from website</strong> in Valk, then choose <strong>Session</strong>.</li><li>Under <strong>Pair your hosted website</strong>, paste this address and click <strong>Allow website</strong>.<div class="copy-origin"><code id="siteOrigin"></code><button id="copyOrigin" type="button">Copy</button></div></li><li>Copy your full Valk session link and paste it below. For a different PC, use the LAN link.</li></ol>
+<form id="pairForm"><label for="pairLink">Valk session link</label><input id="pairLink" type="password" autocomplete="off" spellcheck="false" placeholder="http://192.168.…:8765/session/…" required><button type="submit" id="pairButton">Connect to Valk</button><p id="pairError" role="status" aria-live="polite"></p></form><p class="connect-note">Use a current Chrome or Edge browser and allow local-network access when asked. Both PCs must be on the same network. Your session link stays in this tab and is sent only to your Valk PC.</p><details class="connect-help"><summary>Having trouble connecting?</summary><p>Use the updated Valk build with website pairing. Keep its web control running, allow this exact website address, and run the included main-PC setup on the Valk PC if the connection is blocked. Restarting Valk requires a new link and pairing. You can also use the original local web page.</p></details></div></div>
+<footer class="connect-footer"><span>VALK / WEB CONTROL</span><span>Your PC stays in charge.</span></footer></section><aside><div class="brand"><i class="mark" aria-hidden="true"></i>VALK</div><div><p class="eyebrow">Control panel</p><nav id="groups" aria-label="Settings groups"></nav></div><footer><div class="connection"><i class="dot"></i><span id="side-status">Connecting</span></div><div>Local network session</div></footer></aside>
+<main>
+<div class="top"><div class="top-actions"><button id="disconnectValk" type="button">Disconnect</button><div class="connection"><i class="dot"></i><span id="top-status">Connecting</span></div><button id="quickSession">Connection</button></div><div class="search"><input id="search" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div></div>
+<div class="intro"><div><div id="count"></div><h1 id="heading">Your controls</h1><p id="description">Connecting to your Valk session.</p></div>
+<div class="tools"><button id="enabled" aria-pressed="false">Enabled only</button><button id="density" aria-pressed="false">Compact view</button><button id="unavailable" aria-pressed="false">Show unconnected</button><details><summary>More</summary><div class="more-tools"><button id="tooltipsBtn" aria-pressed="true">Tooltips</button><button id="consoleBtn" aria-pressed="false">Console</button><button id="export">Export</button><button id="import">Import</button><button id="undo" disabled>Undo</button><input id="file" type="file" accept=".json,application/json" hidden></div></details></div></div>
+
+<div class="presets" id="presets"><span>Accent preset</span><button data-accent="#ff4059">Crimson</button><button data-accent="#b898ff">Orchid</button><button data-accent="#59c9ed">Glacier</button><button data-accent="#ffbb4d">Gold</button><button data-accent="#6fe6a8">Emerald</button><button data-accent="#c9c9d4">Mono</button></div>
+<div id="message" role="status" aria-live="polite"></div>
+
+<div class="panel" id="weaponPanel" hidden>
+<div class="panel-head"><div><h2>Weapon scope</h2><p class="note">Per-weapon blocks below only apply to the selected weapon. Copy pushes the current weapon onto every other slot.</p></div><div class="row"><select id="weaponSelect" style="width:170px;margin:0"></select></div></div>
+<div class="row"><button id="copyAim">Copy aim settings to all weapons</button><button id="copyTrigger">Copy trigger settings to all weapons</button></div>
+</div>
+
+<div class="panel" id="previewPanel" hidden>
+<div class="panel-head"><div><h2>Player preview</h2><p class="note">Layout preview (illustration, not a live player). Drag any tag to reposition it; the side snaps to the nearest edge. The bone overlay follows the preview bone toggle.</p></div><div class="row"><button id="resetLabels">Reset tag placement</button><button id="previewStyle" aria-pressed="false">3D joints</button></div></div>
+<div class="stage" id="stage">
+<svg viewBox="0 0 240 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs><linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4a52"/><stop offset="1" stop-color="#2b2b31"/></linearGradient></defs>
+<g id="pvBox" hidden><rect x="66" y="26" width="108" height="288" fill="#ff405918" stroke="#ff4059" stroke-width="1.5"/></g>
+<g id="pvBody" fill="url(#skin)" stroke="#ffffff22" stroke-width="1">
+<circle cx="120" cy="52" r="19"/>
+<rect x="101" y="74" width="38" height="86" rx="12"/>
+<rect x="79" y="80" width="16" height="76" rx="8"/>
+<rect x="145" y="80" width="16" height="76" rx="8"/>
+<rect x="104" y="162" width="15" height="120" rx="7"/>
+<rect x="121" y="162" width="15" height="120" rx="7"/>
+</g>
+<g id="pvBones" stroke="#59c9ed" stroke-width="1.6" stroke-linecap="round">
+<line x1="120" y1="52" x2="120" y2="80"/><line x1="120" y1="80" x2="120" y2="152"/>
+<line x1="120" y1="92" x2="87" y2="118"/><line x1="87" y1="118" x2="87" y2="156"/>
+<line x1="120" y1="92" x2="153" y2="118"/><line x1="153" y1="118" x2="153" y2="156"/>
+<line x1="120" y1="152" x2="111" y2="216"/><line x1="111" y1="216" x2="111" y2="282"/>
+<line x1="120" y1="152" x2="129" y2="216"/><line x1="129" y1="216" x2="129" y2="282"/>
+</g>
+<g id="pvJoints" fill="#ff4059"><circle cx="120" cy="52" r="3"/><circle cx="120" cy="92" r="3"/><circle cx="120" cy="152" r="3"/><circle cx="87" cy="118" r="2.6"/><circle cx="153" cy="118" r="2.6"/><circle cx="111" cy="216" r="2.6"/><circle cx="129" cy="216" r="2.6"/></g>
+<g id="pvHead" fill="none" stroke="#ff4059" stroke-width="1.4"><circle cx="120" cy="52" r="24"/></g>
+<line id="pvTracer" x1="120" y1="340" x2="120" y2="74" stroke="#ffbb4d" stroke-width="1" stroke-dasharray="4 4"/>
+</svg>
+<div id="chips"></div>
+</div>
+</div>
+
+<div class="panel" id="radarPanel" hidden>
+<div class="panel-head"><div><h2>Radar and leaderboard preview</h2><p class="note">Sample data only. Dot size, zoom, names and distances illustrate the controls below.</p></div></div>
+<div class="radar-wrap"><canvas id="radarCanvas" width="260" height="260"></canvas><div class="board" id="board"></div></div>
+</div>
+
+<section class="panel" id="profilesPanel" hidden>
+<div class="panel-head"><div><h2>Profiles</h2><p class="note">Profiles are stored in this browser and applied setting by setting. Open folder and startup auto-load are placeholders until the native side exposes them.</p></div></div>
+<div class="row" style="margin-bottom:12px"><input id="profileName" type="text" placeholder="New profile name"><button id="profileCreate">Create</button><button id="profileRefresh">Refresh</button><button id="profileFolder">Open folder</button></div>
+<div class="row" style="margin-bottom:12px"><input id="profileFilter" type="text" placeholder="Filter profiles"><button id="profileSaveCurrent">Save current into…</button></div>
+<p class="note" id="startupNote"></p>
+<div id="profileList"></div>
+</section>
+
+<section class="panel" id="offsetsPanel" hidden>
+<div class="panel-head"><div><h2>Offsets</h2><p class="note">Browser reference only. This table is not read from the running build and cannot update Valk. Use the desktop offset editor for current values.</p></div></div>
+<div class="row" style="margin-bottom:12px"><button id="offsetCompare">Compare to build default</button><button id="offsetRestore">Restore defaults</button><button id="offsetApply">Apply</button><span id="offsetSummary" class="note"></span></div>
+<table class="offsets"><thead><tr><th>Name</th><th>Current</th><th>Build default</th></tr></thead><tbody id="offsetBody"></tbody></table>
+</section>
+
+<section class="panel" id="statsPanel" hidden>
+<h2>Statistics</h2><p class="note">Live game counters are not connected. Uptime measures this browser session.</p>
+<div class="stats">
+<div class="stat"><b id="stFps">—</b><span>Render FPS</span></div>
+<div class="stat"><b id="stEntities">—</b><span>Entities</span></div>
+<div class="stat"><b id="stTarget">—</b><span>Aim target</span></div>
+<div class="stat"><b id="stPackets">—</b><span>Packets/s</span></div>
+<div class="stat"><b id="stLatency">—</b><span>Latency (ms)</span></div>
+<div class="stat"><b id="stUptime">—</b><span>Session uptime</span></div>
+</div>
+</section>
+
+<section class="panel" id="sessionPanel" hidden>
+<h2>Local website control</h2><p class="note">Open the panel from Valk, or use one of these addresses on the same machine or LAN.</p>
+<div class="linklist" id="linkList"></div>
+<div hidden class="panel" style="margin-top:20px" id="websitePairing"><h2>Pair your hosted website</h2><p class="note">Paste your Vercel website address here, allow it, then paste a full session link above into that website. Access ends when browser control restarts.</p><label for="websiteOrigin">Website address</label><div class="row" style="margin-top:10px"><input id="websiteOrigin" type="url" placeholder="https://your-site.vercel.app" style="flex:1;min-width:180px;padding:10px;background:#292929;color:white;border:1px solid #555;border-radius:8px"><button id="allowWebsite">Allow website</button><button id="revokeWebsite">Revoke access</button></div><p id="websiteStatus" class="note" style="margin-top:12px">No hosted website paired.</p></div>
+<div class="row" style="margin-top:14px"><button id="sessionOpen">Open in browser</button><button id="sessionCopy">Copy link</button><button id="sessionReconnect">Reconnect</button><button id="sessionClose">Close application</button></div>
+</section>
+
+<div id="controls" class="grid"></div>
+<div id="empty" hidden>No matching settings.</div>
+<div class="bottom">Connected controls update Valk. Save your native configuration in the desktop app. Browser profiles stay in this browser.</div>
+</main>
+<div id="tooltip" role="tooltip"></div>
+<div id="cursor" aria-hidden="true"></div>
+<div id="panicChip">PANIC · OVERLAY HIDDEN</div>
+<div id="console" hidden><div><b>valk</b> console ready</div></div>
+<script type="module" src="/app.js"></script></body></html>
