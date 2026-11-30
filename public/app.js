@@ -1,4 +1,4 @@
-import { personalPath } from './personal-link.js';
+
 import { apiFetch, connect, disconnect, isPaired } from './bridge.js';
 
 'use strict';
@@ -351,7 +351,7 @@ $('sessionCopy').onclick=async()=>{
  try{
   if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(link);
   else {const input=document.createElement('textarea');input.value=link;document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();if(!copied)throw Error('Copy failed');}
-  $('message').textContent='Main PC session link copied.';
+  $('message').textContent='Website address copied.';
  }catch{window.prompt('Copy this link on your main PC',link);}
 };
 $('sessionReconnect').onclick=()=>location.reload();
@@ -374,7 +374,7 @@ async function poll(){
  try{
   if(!isPaired())return;
   const response=await apiFetch('/api/state',{cache:'no-store'});
-  if(!response.ok)throw Error('Open a fresh session link from Valk.');
+  if(!response.ok)throw Error('Session ended. Get a new code in Valk.');
   const data=await response.json();connected=data.active;
   $('websiteStatus').textContent=data.website_origin?'Paired website: '+data.website_origin:'No hosted website paired.';
   sessionLink=data.session_url||sessionLink;lanLinks=data.lan_urls||[];const signature=JSON.stringify([sessionLink,lanLinks]);if(signature!==sessionSignature){sessionSignature=signature;renderSession();}
@@ -396,21 +396,14 @@ async function poll(){
  }
 }
 const startupProfile=localStorage.getItem('valk-startup');
-// A shared URL never imports another user's identity or session.
-let personalPage='/';try{personalPage=personalPath(localStorage);window.history.replaceState({},'',personalPage);}catch{}
-const personalUrl=location.origin+personalPage;
-$('personalUrl').textContent=personalUrl;
-$('copyPersonalUrl').onclick=async()=>{try{await navigator.clipboard.writeText(personalUrl);$('copyPersonalUrl').textContent='Copied';}catch{$('pairError').textContent='Copy the personal address shown above.';}};
 renderProfiles();renderSession();
 if(localStorage.getItem('valk-tooltips')==='0')$('tooltipsBtn').setAttribute('aria-pressed','false');
 log('page loaded');
 poll();
 
-$('siteOrigin').textContent=location.origin;
-$('copyOrigin').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin);$('copyOrigin').textContent='Copied';}catch{$('pairError').textContent='Copy the website address shown above.';}};
 $('pairForm').onsubmit=async event=>{
  event.preventDefault();$('pairButton').disabled=true;$('pairError').textContent='Connecting to your PC…';
- try{await connect($('pairLink').value);$('pairLink').value='';$('pairError').textContent='';document.body.classList.remove('unpaired');$('connectScreen').hidden=true;}
+ try{await connect($('pairLink').value, message => $('pairError').textContent=message);$('pairLink').value='';$('pairError').textContent='';document.body.classList.remove('unpaired');$('connectScreen').hidden=true;}
  catch(error){$('pairError').textContent=error.message;}
  finally{$('pairButton').disabled=false;}
 };

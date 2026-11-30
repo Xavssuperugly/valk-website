@@ -1,23 +1,22 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {parseSessionLink,connect,disconnect,isPaired,apiFetch} from '../public/bridge.js';
-const token='a'.repeat(48),link='http://192.168.1.59:8765/session/'+token;
-test('accept only local Valk endpoints and complete session keys',()=>{
- assert.deepEqual(parseSessionLink(link),{origin:'http://192.168.1.59:8765',token});
- for(const host of ['127.0.0.1','localhost','10.0.0.2','172.16.0.2','172.31.2.1','169.254.1.2'])assert.ok(parseSessionLink('http://'+host+':8765/session/'+token));
- for(const bad of ['https://192.168.1.59:8765/session/'+token,'http://8.8.8.8:8765/session/'+token,'http://172.32.0.1:8765/session/'+token,'http://example.com:8765/session/'+token,link+'?secret=1',link+'#x',link.replace(':8765',':80'),link.replace('aaaa',''),link.replace('192.168.1.59','name:password@192.168.1.59')])assert.throws(()=>parseSessionLink(bad));
+import {parseCode,connect,disconnect,isPaired,apiFetch} from '../public/bridge.js';
+test('accepts five digits including leading zeroes; rejects URLs and incomplete codes',()=>{
+ assert.equal(parseCode('00123'),'00123');
+ for(const value of ['1234','123456','12e34','http://localhost:8765','abcde'])assert.throws(()=>parseCode(value));
 });
-test('pair and route controls directly, omit cookies, forget the session on disconnect',async()=>{
- const original=globalThis.fetch;const calls=[];
- globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({fields:[],active:true}),{status:200});};
+test('pairs via website, routes controls through relay and revokes on disconnect',async()=>{
+ const original=globalThis.fetch,calls=[];
+ globalThis.fetch=async(url,options)=>{const body=JSON.parse(options.body);calls.push({url,options,body});return new Response(JSON.stringify(body.action==='claim'?{id:'a'.repeat(32),token:'b'.repeat(64)}:{active:true,fields:[]}),{status:200});};
  try{
-  await connect(link);assert.equal(isPaired(),true);
-  await apiFetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'names',value:true})});
-  assert.equal(calls[1].url,'http://192.168.1.59:8765/api/update');assert.equal(calls[1].options.headers.get('Authorization'),'Bearer '+token);assert.equal(calls[1].options.credentials,'omit');assert.equal(calls[1].options.redirect,'error');
-  await assert.rejects(apiFetch('/api/website'));disconnect();assert.equal(isPaired(),false);await assert.rejects(apiFetch('/api/state'));
+  await connect('00123');assert.equal(isPaired(),true);
+  await apiFetch('/api/update',{body:JSON.stringify({id:'theme',value:true})});
+  assert.ok(calls.every(c=>c.url==='/api/relay'&&c.options.credentials==='omit'));
+  assert.equal(calls[2].body.action,'update');assert.equal(calls[2].body.session,'a'.repeat(32));
+  await assert.rejects(apiFetch('/api/website'));disconnect();assert.equal(isPaired(),false);
+  assert.equal(calls.at(-1).body.action,'close');await assert.rejects(apiFetch('/api/state'));
  }finally{disconnect();globalThis.fetch=original;}
 });
-test('refuse failed, stale and incompatible sessions',async()=>{
- const original=globalThis.fetch;
- try{for(const [body,status] of [[{},403],[{active:false,fields:[]},200],[{},200]]){globalThis.fetch=async()=>new Response(JSON.stringify(body),{status});await assert.rejects(connect(link));assert.equal(isPaired(),false);}}
- finally{disconnect();globalThis.fetch=original;}
+test('failed claim does not pair or expose controls',async()=>{
+ const original=globalThis.fetch;globalThis.fetch=async()=>new Response(JSON.stringify({error:'Code expired'}),{status:404});
+ try{await assert.rejects(connect('12345'),/Code expired/);assert.equal(isPaired(),false);}finally{disconnect();globalThis.fetch=original;}
 });
