@@ -84,6 +84,7 @@ document.addEventListener('pointerout',e=>{if(e.target.closest?.('[data-tip]'))t
 document.addEventListener('pointerdown',()=>cursor.style.scale='.7');
 document.addEventListener('pointerup',()=>cursor.style.scale='1');
 
+function paintRange(input){const min=Number(input.min),max=Number(input.max),value=Number(input.value);const percent=max>min?Math.max(0,Math.min(100,(value-min)/(max-min)*100)):0;input.style.setProperty('--range-fill',percent+'%');}
 function refreshInput(f){
  const c=cards.get(f.id);if(!c||pending.has(f.id))return;
  for(const el of c.inputs)el.disabled=!connected||f.available===false;
@@ -92,7 +93,7 @@ function refreshInput(f){
  else if(f.type==='key'){c.key.textContent=keyName(f.value);c.key.classList.toggle('bound',f.value!==0);}
  else if(f.type==='colour'){c.inputs[0].value=rgbHex(f.value);if(c.hex)c.hex.textContent=rgbHex(f.value).toUpperCase();}
  else if(c.inputs[0]&&c.inputs[0].tagName==='SELECT')c.inputs[0].value=f.value;
- else for(const el of c.inputs)el.value=f.value;
+ else for(const el of c.inputs){el.value=f.value;if(el.type==='range')paintRange(el);}
  document.body.classList.toggle('custom-cursor',!!fields.get('custom_cursor')?.value);
 }
 async function update(id,value,remember=true){
@@ -158,7 +159,7 @@ function create(f){
   const slider=document.createElement('input');slider.type='range';slider.setAttribute('aria-label',f.label);
   const input=document.createElement('input');input.type='number';input.id=f.id;
   for(const item of [slider,input]){item.min=f.min;item.max=f.max;item.step=f.type==='integer'?1:.01;}
-  slider.oninput=()=>input.value=slider.value;
+  slider.oninput=()=>{input.value=slider.value;paintRange(slider);};
   slider.onchange=()=>commit(f,Number(slider.value));
   let editTimer;
   const submitNumber=()=>{

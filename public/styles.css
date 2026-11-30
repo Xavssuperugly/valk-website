@@ -181,3 +181,17 @@ button:disabled,input:disabled,select:disabled{cursor:not-allowed}.star{min-widt
 .connect-screen #pairButton{background:#ef303b;color:#fff;box-shadow:0 8px 30px #ef303b26}
 .connect-screen #pairButton:hover:not(:disabled){background:#ff414c;box-shadow:0 10px 34px #ef303b38}
 .connect-screen #pairButton:focus-visible{outline-color:#ef303b}
+/* Compact navigation: rows keep their size instead of filling the sidebar. */
+.control-window nav{display:flex;flex-direction:column;flex:0 0 auto;align-items:stretch;justify-content:flex-start;gap:7px;padding:0 0 28px;max-height:none;overflow:visible}
+.control-window nav button{flex:0 0 auto;width:100%;height:36px;min-height:36px;padding:7px 11px;border-radius:8px;font-size:12px;gap:9px}
+.control-window nav svg{width:15px;height:15px}.control-window nav small{font-size:10px;color:#888}.control-window nav button[aria-pressed=true]{box-shadow:inset 2px 0 var(--red)}
+.control-window aside>div:nth-child(2){justify-content:flex-start}.control-window aside .eyebrow{margin-bottom:12px}
+/* Native range semantics, custom track and thumb in Chromium and Firefox. */
+.control-window input[type=range]{appearance:none;-webkit-appearance:none;height:30px;min-height:30px;padding:0;background:transparent;outline:none;--range-fill:0%;cursor:pointer}
+.control-window input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(to right,var(--red) 0%,var(--red) var(--range-fill),#383838 var(--range-fill),#383838 100%);box-shadow:inset 0 1px 2px #0005}
+.control-window input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border:3px solid var(--red);border-radius:50%;background:#171717;box-shadow:0 0 0 3px #ff405912,0 2px 5px #0008;transition:box-shadow .15s,transform .15s}
+.control-window input[type=range]:hover::-webkit-slider-thumb,.control-window input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px #ff405923,0 0 14px #ff405933;transform:scale(1.1)}
+.control-window input[type=range]::-moz-range-track{height:5px;background:#383838;border-radius:99px}.control-window input[type=range]::-moz-range-progress{height:5px;background:var(--red);border-radius:99px}.control-window input[type=range]::-moz-range-thumb{width:10px;height:10px;border:3px solid var(--red);border-radius:50%;background:#171717;box-shadow:0 0 0 3px #ff405912,0 2px 5px #0008}.control-window input[type=range]:focus-visible{outline:1px solid #ef303b80;outline-offset:3px;border-radius:8px}.control-window input[type=range]:disabled{opacity:.35}
+.control-window input[type=number]{border-radius:8px;background:#151515;font-size:12px;border-color:#ffffff12;min-height:32px;width:80px}
+@media(max-width:699px){.control-window nav{flex-direction:row;overflow-x:auto;padding-bottom:14px}.control-window nav button{width:auto;min-width:90px;height:36px;min-height:36px}.control-window nav small{display:none}}
+.phone-layout .control-window nav{flex-direction:row;padding-bottom:14px;overflow-x:auto;gap:7px}.phone-layout .control-window nav button{width:auto;min-width:90px;height:38px;min-height:38px;padding:8px 12px;font-size:12px}.phone-layout .control-window input[type=range]{min-height:44px}.phone-layout .control-window input[type=number]{min-height:44px;font-size:16px}.large-controls .control-window input[type=range]{min-height:44px}
