@@ -34,8 +34,16 @@ if action=='claim' then
  if not raw then return fail(404,'Valk is offline. Get a new code in Valk.') end
  local s=cjson.decode(raw)
  if now-s.updated>15000 then return fail(409,'Valk is offline. Try again when it is running.') end
- redis.call('DEL',KEYS[2])
- s.controller=input.hash;s.approved=false;s.requested=true
+ s.controllers=s.controllers or {}
+ if s.controller then s.controllers[s.controller]=now;s.controller=nil end
+ for hash,seen in pairs(s.controllers) do if type(seen)=='number' and now-seen>30000 then s.controllers[hash]=nil end end
+ local count=0;for _,_ in pairs(s.controllers) do count=count+1 end
+ if count>=4 then return fail(409,'Four browsers are already connected.') end
+ if count==0 then s.controllers[input.hash]=now;s.approved=true
+ else
+  if s.pending and now-(s.pendingAt or 0)<10000 then return fail(409,'Another connection is awaiting approval.') end
+  s.pending=input.hash;s.pendingAt=now;s.requested=true
+ end
  redis.call('SET',key,cjson.encode(s),'KEEPTTL')
  return cjson.encode({status=200,id=id,token=input.token})
 end
@@ -44,24 +52,38 @@ if not raw then return fail(401,'Session ended. Get a new code in Valk.') end
 local s=cjson.decode(raw)
 if now-s.created>28800000 then redis.call('DEL',KEYS[1]);return fail(401,'Session expired. Get a new code in Valk.') end
 local owner=input.hash==s.owner
-local controller=input.hash==s.controller
-if not owner and not controller then return fail(401,'Session not authorized') end
+s.controllers=s.controllers or {}
+if s.controller then s.controllers[s.controller]=now;s.controller=nil end
+if s.pending and now-(s.pendingAt or 0)>=10000 then s.pending=nil;s.requested=false end
+local seen=s.controllers[input.hash]
+local controller=seen~=nil and (seen==true or now-seen<=30000)
+local candidate=input.hash==s.pending
+if not owner and not controller and not candidate then return fail(401,'Session not authorized') end
 if action=='close' then
- redis.call('DEL',KEYS[1]);redis.call('DEL','valk:v1:code:'..s.code)
+ if owner then redis.call('DEL',KEYS[1]);redis.call('DEL','valk:v1:code:'..s.code)
+ else
+  s.controllers[input.hash]=nil
+  if candidate then s.pending=nil;s.requested=false end
+  redis.call('SET',KEYS[1],cjson.encode(s),'KEEPTTL')
+ end
  return cjson.encode({status=200})
 end
 if action=='tick' then
  if not owner then return fail(403,'Desktop authorization required') end
  s.fields=input.fields;s.active=input.active;s.updated=now;s.applied=input.ack
- if input.approval=='allow' and s.requested then s.approved=true;s.requested=false end
- if input.approval=='deny' then redis.call('DEL',KEYS[1]);return fail(401,'Connection declined. Get a new code in Valk.') end
+ if s.pending and input.request==s.pending then
+  if input.approval=='allow' then s.controllers[s.pending]=now;s.approved=true;s.pending=nil;s.requested=false
+  elseif input.approval=='deny' then s.pending=nil;s.requested=false end
+ end
+ redis.call('SET','valk:v1:code:'..s.code,input.session,'EX',120)
  if input.ack==s.revision then s.updates={} end
  redis.call('SET',KEYS[1],cjson.encode(s),'EX',120)
- return cjson.encode({status=200,requested=s.requested,approved=s.approved,revision=s.revision,updates=s.updates})
+ return cjson.encode({status=200,requested=s.requested,request=s.pending or '',approved=s.approved,revision=s.revision,updates=s.updates})
 end
+if candidate then return cjson.encode({status=202,pending=true,active=false,fields={}}) end
 if not controller then return fail(403,'Browser authorization required') end
 if not s.approved then return cjson.encode({status=202,pending=true,active=false,fields={}}) end
-if action=='state' then return cjson.encode({status=200,active=s.active and now-s.updated<15000,fields=s.fields,applied=s.applied or 0}) end
+if action=='state' then s.controllers[input.hash]=now;redis.call('SET',KEYS[1],cjson.encode(s),'KEEPTTL');return cjson.encode({status=200,active=s.active and now-s.updated<15000,fields=s.fields,applied=s.applied or 0}) end
 if action=='update' then
  if not s.active or now-s.updated>=15000 then return fail(409,'Valk is offline') end
  local found=nil

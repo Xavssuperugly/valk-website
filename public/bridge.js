@@ -27,7 +27,7 @@ export async function connect(code,onStatus=()=>{}){
     if(attempt!==generation)throw Error('Connection cancelled.');
     connection=target;return state;
    }
-   onStatus('Code accepted. Click Allow browser in Valk to finish connecting.');
+   onStatus('Another browser is connected. Allow this connection in the Valk popup within 10 seconds.');
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
   throw Error('Approval timed out. Get a new code in Valk.');
