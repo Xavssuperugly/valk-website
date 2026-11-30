@@ -24,5 +24,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/:person([a-f0-9]{32})",
+      "destination": "/index.html"
+    }
   ]
 }

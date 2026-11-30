@@ -1,3 +1,4 @@
+import { personalPath } from './personal-link.js';
 import { apiFetch, connect, disconnect, isPaired } from './bridge.js';
 
 'use strict';
@@ -395,7 +396,11 @@ async function poll(){
  }
 }
 const startupProfile=localStorage.getItem('valk-startup');
-window.history.replaceState({},'', '/');
+// A shared URL never imports another user's identity or session.
+let personalPage='/';try{personalPage=personalPath(localStorage);window.history.replaceState({},'',personalPage);}catch{}
+const personalUrl=location.origin+personalPage;
+$('personalUrl').textContent=personalUrl;
+$('copyPersonalUrl').onclick=async()=>{try{await navigator.clipboard.writeText(personalUrl);$('copyPersonalUrl').textContent='Copied';}catch{$('pairError').textContent='Copy the personal address shown above.';}};
 renderProfiles();renderSession();
 if(localStorage.getItem('valk-tooltips')==='0')$('tooltipsBtn').setAttribute('aria-pressed','false');
 log('page loaded');

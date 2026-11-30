@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {personalPath} from '../public/personal-link.js';
+const memory=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
+test('stable personal path, independent browsers, corrupt storage recovery',()=>{const a=memory(),b=memory();const first=personalPath(a,()=> 'a'.repeat(32));assert.equal(personalPath(a,()=> 'b'.repeat(32)),first);assert.notEqual(personalPath(b,()=> 'b'.repeat(32)),first);a.setItem('valk-personal-page','bad/path');assert.equal(personalPath(a,()=> 'c'.repeat(32)),'/'+'c'.repeat(32));});
+test('unavailable storage does not prevent a personal page',()=>{const storage={getItem(){throw Error();},setItem(){throw Error();}};assert.equal(personalPath(storage,()=> 'd'.repeat(32)),'/'+'d'.repeat(32));});
