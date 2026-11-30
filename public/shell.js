@@ -1,14 +1,17 @@
+import { watchPhoneLayout } from './device-layout.js';
 const panel=document.getElementById('controlWindow'),grip=document.getElementById('windowGrip');
 const landing=document.getElementById('connectScreen');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let x=0,y=0,drag=null,frame=0;
+let phone=false;
+watchPhoneLayout(window,document.documentElement,value=>{phone=value;drag=null;x=0;y=0;panel.classList.remove('dragging');position();grip.tabIndex=phone?-1:0;});
 function position(){
  const limitX=Math.max(0,(innerWidth-panel.offsetWidth)/2-8),limitY=Math.max(0,(innerHeight-panel.offsetHeight)/2-8);
  x=Math.max(-limitX,Math.min(limitX,x));y=Math.max(-limitY,Math.min(limitY,y));
  panel.style.setProperty('--panel-x',x+'px');panel.style.setProperty('--panel-y',y+'px');
 }
 grip.addEventListener('pointerdown',e=>{
- if(e.button!==0||e.target.closest('button')||innerWidth<700)return;
+ if(phone||e.button!==0||e.target.closest('button')||innerWidth<700)return;
  drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,startX:x,startY:y};grip.setPointerCapture(e.pointerId);panel.classList.add('dragging');e.preventDefault();
 });
 grip.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointer)return;x=drag.startX+e.clientX-drag.x;y=drag.startY+e.clientY-drag.y;position();});
@@ -21,7 +24,7 @@ grip.addEventListener('keydown',e=>{if(e.target!==grip)return;const moves={Arrow
 window.addEventListener('resize',position);
 new ResizeObserver(position).observe(panel);
 landing.addEventListener('pointermove',e=>{
- if(reduced.matches||e.pointerType==='touch')return;
+ if(phone||reduced.matches||e.pointerType==='touch')return;
  cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
  const dx=(e.clientX/innerWidth-.5),dy=(e.clientY/innerHeight-.5);
  landing.style.setProperty('--mouse-x',e.clientX+'px');landing.style.setProperty('--mouse-y',e.clientY+'px');

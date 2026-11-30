@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valk / Control</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Valk / Control</title>
 <link rel="stylesheet" href="/styles.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Pair your Valk session with a five-digit code."><meta name="referrer" content="no-referrer"></head><body class="unpaired">
 <div class="topo-backdrop" aria-hidden="true"></div>
 <section class="connect-screen" id="connectScreen" aria-labelledby="connectTitle"><div class="pair-orbit" aria-hidden="true"></div><div class="pair-surface"><div class="pair-symbol" aria-hidden="true">V</div><h1 id="connectTitle">Valk<span>DMA</span></h1><form id="pairForm"><label for="pairLink">Enter your pairing code</label><input id="pairLink" type="text" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" autocomplete="one-time-code" spellcheck="false" placeholder="00000" required aria-describedby="pairError"><button type="submit" id="pairButton">Connect <span aria-hidden="true">↗</span></button><p id="pairError" role="status" aria-live="polite"></p></form></div></section>
