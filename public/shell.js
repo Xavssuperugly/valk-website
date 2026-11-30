@@ -2,6 +2,10 @@ import { watchPhoneLayout } from './device-layout.js';
 const panel=document.getElementById('controlWindow'),grip=document.getElementById('windowGrip');
 const landing=document.getElementById('connectScreen');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const largeButton=document.getElementById('largeControls');
+function setLargeControls(enabled){document.documentElement.classList.toggle('large-controls',enabled);largeButton.setAttribute('aria-pressed',String(enabled));}
+try{setLargeControls(localStorage.getItem('valk-large-controls')==='1');}catch{}
+largeButton.onclick=()=>{const enabled=largeButton.getAttribute('aria-pressed')!=='true';setLargeControls(enabled);try{localStorage.setItem('valk-large-controls',enabled?'1':'0');}catch{}};
 let x=0,y=0,drag=null,frame=0;
 let phone=false;
 watchPhoneLayout(window,document.documentElement,value=>{phone=value;drag=null;x=0;y=0;panel.classList.remove('dragging');position();grip.tabIndex=phone?-1:0;});
