@@ -1,8 +1,10 @@
+import { ChangeTracker } from './change-tracker.js';
 
 import { apiFetch, connect, disconnect, isPaired } from './bridge.js';
 
 'use strict';
 const $=id=>document.getElementById(id),fields=new Map(),cards=new Map(),buttons=new Map(),pending=new Set();
+const changes=new ChangeTracker();
 let showUnavailable=false;
 let enabledOnly=false,connected=false,changeHistory=[],importing=false,weapon=0,panicking=false,consoleOpen=false,capturing=false;
 let active='All controls';
@@ -91,15 +93,16 @@ function refreshInput(f){
 async function update(id,value,remember=true){
  if(pending.has(id))throw Error('Wait for the current change to finish.');
  const f=fields.get(id);if(!f||f.available===false)throw Error("This control is not connected to Valk yet.");
- const before=structuredClone(f.value);pending.add(id);
+ const before=structuredClone(f.value);const intent=changes.begin(id,value);f.value=structuredClone(value);refreshInput(f);pending.add(id);
  for(const input of cards.get(id).inputs)input.disabled=true;
  try{
   const response=await apiFetch('/api/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,value})});
   if(!response.ok)throw Error(await response.text());
+  const result=await response.json();changes.accept(id,intent,result.revision);
   f.value=value;
   if(remember){changeHistory.push({id,value:before});if(changeHistory.length>50)changeHistory.shift();}
-  $('message').textContent='Change sent to Valk.';
- }finally{pending.delete(id);refreshInput(f);$('undo').disabled=!connected||!changeHistory.length;}
+  $('message').textContent='Syncing with Valk…';
+ }catch(error){changes.cancel(id,intent);f.value=before;throw error;}finally{pending.delete(id);refreshInput(f);$('undo').disabled=!connected||!changeHistory.length;}
 }
 function captureKey(button,f){
  capturing=true;button.classList.add('listening');button.textContent='Press a key… (Backspace unbinds)';
@@ -373,12 +376,13 @@ window.addEventListener('keyup',e=>{const hold=fields.get('hold_key')?.value;if(
 async function poll(){
  try{
   if(!isPaired())return;
+  const pollVersion=changes.version;
   const response=await apiFetch('/api/state',{cache:'no-store'});
   if(!response.ok)throw Error('Session ended. Get a new code in Valk.');
   const data=await response.json();connected=data.active;
   $('websiteStatus').textContent=data.website_origin?'Paired website: '+data.website_origin:'No hosted website paired.';
   sessionLink=data.session_url||sessionLink;lanLinks=data.lan_urls||[];const signature=JSON.stringify([sessionLink,lanLinks]);if(signature!==sessionSignature){sessionSignature=signature;renderSession();}
-  for(const f of data.fields){if(!pending.has(f.id)){const scope=f.id.match(/^w(\d)_/);f.weapon=scope?Number(scope[1]):undefined;fields.set(f.id,f);}if(!cards.has(f.id))create(f);refreshInput(fields.get(f.id));}
+  for(const f of data.fields){const outcome=changes.reconcile(f,data.applied||0,pollVersion);if(outcome.confirmed&&changes.items.size===0)$('message').textContent='Synced with Valk.';if(outcome.expired)$('message').textContent='Valk did not confirm '+f.label+'. Showing its current value.';if(!pending.has(f.id)){const scope=f.id.match(/^w(\d)_/);f.weapon=scope?Number(scope[1]):undefined;fields.set(f.id,f);}if(!cards.has(f.id))create(f);refreshInput(fields.get(f.id));}
   document.body.classList.toggle('online',connected);
   $('side-status').textContent=connected?'Connected to Valk':'Waiting for Valk';$('top-status').textContent=$('side-status').textContent;
   document.documentElement.style.setProperty('--text-scale',fields.get('text_scale')?.value||1);
@@ -408,7 +412,7 @@ $('pairForm').onsubmit=async event=>{
  finally{$('pairButton').disabled=false;}
 };
 $('disconnectValk').onclick=()=>{
- disconnect();connected=false;changeHistory=[];pending.clear();fields.clear();cards.clear();$('controls').replaceChildren();
+ disconnect();changes.clear();connected=false;changeHistory=[];pending.clear();fields.clear();cards.clear();$('controls').replaceChildren();
  $('pairLink').value='';$('connectScreen').hidden=false;document.body.classList.add('unpaired');document.body.classList.remove('online');
  $('side-status').textContent=$('top-status').textContent='Disconnected';$('message').textContent='';sessionLink=location.origin;lanLinks=[];renderSession();
 };

@@ -52,7 +52,7 @@ if action=='close' then
 end
 if action=='tick' then
  if not owner then return fail(403,'Desktop authorization required') end
- s.fields=input.fields;s.active=input.active;s.updated=now
+ s.fields=input.fields;s.active=input.active;s.updated=now;s.applied=input.ack
  if input.approval=='allow' and s.requested then s.approved=true;s.requested=false end
  if input.approval=='deny' then redis.call('DEL',KEYS[1]);return fail(401,'Connection declined. Get a new code in Valk.') end
  if input.ack==s.revision then s.updates={} end
@@ -61,7 +61,7 @@ if action=='tick' then
 end
 if not controller then return fail(403,'Browser authorization required') end
 if not s.approved then return cjson.encode({status=202,pending=true,active=false,fields={}}) end
-if action=='state' then return cjson.encode({status=200,active=s.active and now-s.updated<15000,fields=s.fields}) end
+if action=='state' then return cjson.encode({status=200,active=s.active and now-s.updated<15000,fields=s.fields,applied=s.applied or 0}) end
 if action=='update' then
  if not s.active or now-s.updated>=15000 then return fail(409,'Valk is offline') end
  local found=nil
@@ -78,7 +78,7 @@ if action=='update' then
  if not valid then return fail(400,'Invalid setting value') end
  s.revision=s.revision+1;s.updates[input.id]=v
  redis.call('SET',KEYS[1],cjson.encode(s),'KEEPTTL')
- return cjson.encode({status=202,queued=true})
+ return cjson.encode({status=202,queued=true,revision=s.revision})
 end
 return fail(400,'Unsupported action')
 `;
