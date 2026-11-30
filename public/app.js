@@ -1,3 +1,4 @@
+import { categories, categoryFor } from './categories.js';
 import { ChangeTracker } from './change-tracker.js';
 
 import { apiFetch, connect, disconnect, isPaired } from './bridge.js';
@@ -9,7 +10,7 @@ let showUnavailable=false;
 let togglesOnly=false;
 const MAIN_SWITCHES=new Set(['radar','chests','ammo','player_list','bone_lines','head_markers','tracers','offscreen_arrows','top_players','spectators','crosshair','status_strip']);
 let enabledOnly=false,connected=false,changeHistory=[],importing=false,weapon=0,panicking=false,consoleOpen=false,capturing=false;
-let active='Main switches';
+let active='Aimbot';
 const recentlyChanged=new Set();
 let favourites=new Set();try{favourites=new Set(JSON.parse(localStorage.getItem('valk-favourites')||'[]'));}catch{}
 const VIEWS=new Set(['Profiles','Offsets','Statistics','Session']);
@@ -26,36 +27,36 @@ const keyName=v=>KEY_NAMES[v]||('Key '+v);
 
 function log(text){const line=document.createElement('div');const stamp=new Date().toLocaleTimeString();line.innerHTML='<b>'+stamp+'</b> ';line.append(document.createTextNode(text));$('console').append(line);while($('console').children.length>200)$('console').firstChild.remove();$('console').scrollTop=$('console').scrollHeight;}
 const navPaths={'All controls':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','Favourites':'m12 3 3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z','Aim':'M12 2v5 M12 17v5 M2 12h5 M17 12h5 M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0','World':'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M3 12h18 M12 3c-5 5-5 13 0 18 5-5 5-13 0-18','Theme':'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2c0-2-2-2-2-4 0-1 1-2 3-2h3a2 2 0 0 0 2-2 9 9 0 0 0-9-8','Session':'M9 15l6-6 M8 16l-2 2a4 4 0 0 1-5-5l5-5a4 4 0 0 1 5 0 M16 8l2-2a4 4 0 0 0-5-5l-2 2','Profiles':'M3 6h6l2 3h10v11H3z','Widgets':'M3 4h18v16H3z M3 10h18 M10 10v10'};
-function addGroup(name){if(buttons.has(name))return;const b=document.createElement('button');const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.6');icon.setAttribute('aria-hidden','true');const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d',navPaths[name]||'M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4');icon.append(path);const label=document.createElement('span');label.className='nav-label';label.textContent=name;b.append(icon,label);const n=document.createElement('small');b.append(n);b.onclick=()=>{active=name;$('search').value='';filter();};$('groups').append(b);buttons.set(name,b);}
-['Main switches','All controls','Favourites','Recently changed','Aim','Triggerbot','Player ESP','ESP builder','World','Widgets','Appearance','Input','Interface','Theme','Debug','Profiles','Offsets','Statistics','Session'].forEach(addGroup);
+function addGroup(name){if(!categories.includes(name)||buttons.has(name))return;const b=document.createElement('button');const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.6');icon.setAttribute('aria-hidden','true');const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d',navPaths[{Aimbot:'Aim',Visuals:'World',Misc:'Theme'}[name]]||'M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4');icon.append(path);const label=document.createElement('span');label.className='nav-label';label.textContent=name;b.append(icon,label);const n=document.createElement('small');b.append(n);b.onclick=()=>{active=name;$('search').value='';filter();};$('groups').append(b);buttons.set(name,b);}
+categories.forEach(addGroup);
 
 function filter(){
- const query=$('search').value.trim().toLowerCase(),custom=!query&&VIEWS.has(active);
- $('controls').hidden=custom;$('presets').hidden=!!query||active!=='Theme';
- $('previewPanel').hidden=!!query||!(active==='Player ESP'||active==='ESP builder');
- $('radarPanel').hidden=!!query||active!=='Widgets';
- $('weaponPanel').hidden=!!query||!(active==='Aim'||active==='Triggerbot')||![...fields.values()].some(f=>/^w\d_/.test(f.id)&&f.available!==false);
- $('profilesPanel').hidden=active!=='Profiles'||!!query;
- $('offsetsPanel').hidden=active!=='Offsets'||!!query;
- $('statsPanel').hidden=active!=='Statistics'||!!query;
- $('sessionPanel').hidden=active!=='Session'||!!query;
+ const query=$('search').value.trim().toLowerCase(),custom=false;
+ $('controls').hidden=false;$('presets').hidden=!!query||active!=='Misc';
+ $('previewPanel').hidden=!!query||active!=='Visuals';
+ $('radarPanel').hidden=!!query||active!=='Visuals';
+ $('weaponPanel').hidden=!!query||active!=='Aimbot'||![...fields.values()].some(f=>/^w\d_/.test(f.id)&&f.available!==false);
+ $('profilesPanel').hidden=active!=='Misc'||!!query;
+ $('offsetsPanel').hidden=true;
+ $('statsPanel').hidden=true;
+ $('sessionPanel').hidden=active!=='Misc'||!!query;
  let shown=0;
  for(const [id,c] of cards){
   const f=fields.get(id);
-  const match=!query?(active==='Main switches'&&MAIN_SWITCHES.has(id)&&f.type==='toggle'||active==='All controls'||active===f.group||(active==='Favourites'&&favourites.has(id))||(active==='Recently changed'&&recentlyChanged.has(id))):(`${f.label} ${f.group}`).toLowerCase().includes(query);
+  const match=categoryFor(f.group)===active&&(!query||(`${f.label} ${f.group}`).toLowerCase().includes(query));
   const scoped=f.weapon===undefined||f.weapon===weapon||!!query;
   const visible=match&&scoped&&(!togglesOnly||f.type==='toggle')&&(showUnavailable||f.available!==false)&&(!enabledOnly||(f.type==='toggle'&&f.value));
   c.root.hidden=!visible;if(visible)shown++;
  }
- for(const [name,b] of buttons){b.setAttribute('aria-pressed',String(!query&&active===name));b.lastChild.textContent=[...fields.values()].filter(f=>(showUnavailable||f.available!==false)&&(name==='Main switches'&&MAIN_SWITCHES.has(f.id)&&f.type==='toggle'||name==='All controls'||name===f.group||name==='Favourites'&&favourites.has(f.id)||name==='Recently changed'&&recentlyChanged.has(f.id))).length;}
+ for(const [name,b] of buttons){b.setAttribute('aria-pressed',String(!query&&active===name));b.lastChild.textContent=[...fields.values()].filter(f=>(showUnavailable||f.available!==false)&&categoryFor(f.group)===name).length;}
  $('heading').textContent=query?'Search results':active;
- $('description').textContent=query?`Settings matching “${$('search').value}”`:descriptions[active]||'Adjust these settings from your browser.';
+ $('description').textContent=query?`Settings matching “${$('search').value}”`:({Aimbot:'Aim and trigger settings.',Visuals:'Players, world objects and widgets.',Misc:'Input, themes, profiles and connection.'})[active];
  const available=[...fields.values()].filter(f=>f.available!==false).length;
  $('count').textContent=custom?'Session tools':`${shown} shown · ${available} connected controls`;$('empty').hidden=custom||shown!==0;
  $('empty').textContent=active==='Favourites'?'Star a control to keep it here.':active==='Recently changed'?'Changes you make will appear here.':'No matching controls. Try another category or show unconnected controls.';
- if(!query&&(active==='Player ESP'||active==='ESP builder'))syncPreview();
+ if(!query&&active==='Visuals')syncPreview();
 }
-$('quickSession').onclick=()=>{active='Session';$('search').value='';filter();};
+$('quickSession').onclick=()=>{active='Misc';$('search').value='';filter();$('sessionPanel').scrollIntoView({block:'start',behavior:'smooth'});};
 $('unavailable').onclick=()=>{showUnavailable=!showUnavailable;$('unavailable').setAttribute('aria-pressed',String(showUnavailable));filter();};
 $('search').addEventListener('input',filter);
 $('togglesOnly').onclick=()=>{togglesOnly=!togglesOnly;$('togglesOnly').setAttribute('aria-pressed',String(togglesOnly));filter();};
