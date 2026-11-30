@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valk / Control</title>
 <link rel="stylesheet" href="/styles.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Pair your Valk session with a five-digit code."><meta name="referrer" content="no-referrer"></head><body class="unpaired">
-<section class="connect-screen" id="connectScreen" aria-labelledby="connectTitle">
-<header class="connect-header"><a href="/" class="brand" aria-label="Valk home"><i class="mark" aria-hidden="true"></i>VALK</a><span>YOUR PERSONAL CONTROL ROOM</span></header>
-<div class="connect-layout"><div class="connect-copy"><p class="eyebrow">VALK / ONLINE CONTROL</p><h1 id="connectTitle">Your Valk.<br><em>Anywhere.</em></h1><p>Open Control from website in Valk, then enter your five-digit code here.</p></div><div class="connect-card"><div class="step-label">PAIR YOUR SESSION</div><h2>Enter your code.</h2><form id="pairForm"><label for="pairLink">Five-digit session code</label><input id="pairLink" type="text" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" autocomplete="one-time-code" spellcheck="false" placeholder="00000" required aria-describedby="pairError"><button type="submit" id="pairButton">Connect to Valk</button><p id="pairError" role="status" aria-live="polite"></p></form><p class="connect-note">Codes expire after five minutes. Approve the browser in Valk to connect. Both devices need internet; they can be on different networks.</p></div></div>
-<footer class="connect-footer"><span>VALK / WEB CONTROL</span><span>Your PC stays in charge.</span></footer></section><aside><div class="brand"><i class="mark" aria-hidden="true"></i>VALK</div><div><p class="eyebrow">Control panel</p><nav id="groups" aria-label="Settings groups"></nav></div><footer><div class="connection"><i class="dot"></i><span id="side-status">Connecting</span></div><div>Local network session</div></footer></aside>
+<div class="topo-backdrop" aria-hidden="true"></div>
+<section class="connect-screen" id="connectScreen" aria-labelledby="connectTitle"><div class="pair-orbit" aria-hidden="true"></div><div class="pair-surface"><div class="pair-symbol" aria-hidden="true">V</div><h1 id="connectTitle">Valk<span>DMA</span></h1><form id="pairForm"><label for="pairLink">Enter your pairing code</label><input id="pairLink" type="text" inputmode="numeric" pattern="[0-9]{5}" minlength="5" maxlength="5" autocomplete="one-time-code" spellcheck="false" placeholder="00000" required aria-describedby="pairError"><button type="submit" id="pairButton">Connect <span aria-hidden="true">↗</span></button><p id="pairError" role="status" aria-live="polite"></p></form></div></section>
+<div class="control-window" id="controlWindow"><div class="window-grip" id="windowGrip" tabindex="0" role="group" aria-label="Move control panel using arrow keys; Home recentres"><span class="window-wordmark">ValkDMA</span><span class="grip-dots" aria-hidden="true">⠿</span><button id="centerWindow" type="button" title="Centre panel" aria-label="Centre panel">⌖</button></div><aside><div class="brand"><i class="mark" aria-hidden="true"></i>VALK</div><div><p class="eyebrow">Control panel</p><nav id="groups" aria-label="Settings groups"></nav></div><footer><div class="connection"><i class="dot"></i><span id="side-status">Connecting</span></div><div>Online session</div></footer></aside>
 <main>
 <div class="top"><div class="top-actions"><button id="disconnectValk" type="button">Disconnect</button><div class="connection"><i class="dot"></i><span id="top-status">Connecting</span></div><button id="quickSession">Connection</button></div><div class="search"><input id="search" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div></div>
 <div class="intro"><div><div id="count"></div><h1 id="heading">Your controls</h1><p id="description">Connecting to your Valk session.</p></div>
@@ -88,9 +87,9 @@
 <div id="controls" class="grid"></div>
 <div id="empty" hidden>No matching settings.</div>
 <div class="bottom">Connected controls update Valk. Save your native configuration in the desktop app. Browser profiles stay in this browser.</div>
-</main>
+</main></div>
 <div id="tooltip" role="tooltip"></div>
 <div id="cursor" aria-hidden="true"></div>
 <div id="panicChip">PANIC · OVERLAY HIDDEN</div>
 <div id="console" hidden><div><b>valk</b> console ready</div></div>
-<script type="module" src="/app.js"></script></body></html>
+<script type="module" src="/shell.js"></script><script type="module" src="/app.js"></script></body></html>
