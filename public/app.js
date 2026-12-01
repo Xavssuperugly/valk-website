@@ -2,7 +2,7 @@ import { mountOverlayStudio } from './overlay-studio.js';
 import { categories, categoryFor, sections, sectionFor } from './categories.js';
 import { ChangeTracker } from './change-tracker.js';
 
-import { apiFetch, connect, disconnect, isPaired } from './bridge.js';
+import { apiFetch, connect, disconnect, isPaired, isPreview } from './bridge.js';
 
 'use strict';
 const $=id=>document.getElementById(id),fields=new Map(),cards=new Map(),buttons=new Map(),pending=new Set();
@@ -400,7 +400,7 @@ async function poll(){
   sessionLink=data.session_url||sessionLink;lanLinks=data.lan_urls||[];const signature=JSON.stringify([sessionLink,lanLinks]);if(signature!==sessionSignature){sessionSignature=signature;renderSession();}
   for(const f of data.fields){const outcome=changes.reconcile(f,data.applied||0,pollVersion);if(outcome.confirmed&&changes.items.size===0)$('message').textContent='Synced with Valk.';if(outcome.expired)$('message').textContent='Valk did not confirm '+f.label+'. Showing its current value.';if(!pending.has(f.id)){const scope=f.id.match(/^w(\d)_/);f.weapon=scope?Number(scope[1]):undefined;fields.set(f.id,f);}if(!cards.has(f.id))create(f);refreshInput(fields.get(f.id));}
   document.body.classList.toggle('online',connected);
-  $('side-status').textContent=connected?'Connected to Valk':'Waiting for Valk';$('top-status').textContent=$('side-status').textContent;
+  $('side-status').textContent=isPreview()?'Offline preview':connected?'Connected to Valk':'Waiting for Valk';$('top-status').textContent=$('side-status').textContent;
   document.documentElement.style.setProperty('--text-scale',fields.get('text_scale')?.value||1);
   document.documentElement.style.setProperty('--ui-opacity',fields.get('ui_opacity')?.value||1);
   const font=fields.get('font')?.value;
@@ -421,14 +421,15 @@ if(localStorage.getItem('valk-tooltips')==='0')$('tooltipsBtn').setAttribute('ar
 log('page loaded');
 poll();
 
+$('pairLink').addEventListener('input',()=>{$('pairLink').value=$('pairLink').value.replace(/[^0-9.]/g,'').slice(0,5);});
 $('pairForm').onsubmit=async event=>{
  event.preventDefault();$('pairButton').disabled=true;$('pairError').textContent='Connecting to your PC…';
- try{await connect($('pairLink').value, message => $('pairError').textContent=message);$('pairLink').value='';$('pairError').textContent='';document.body.classList.remove('unpaired');$('connectScreen').hidden=true;}
+ try{await connect($('pairLink').value, message => $('pairError').textContent=message);$('pairLink').value='';$('pairError').textContent='';document.body.classList.remove('unpaired');$('connectScreen').hidden=true;$('previewBanner').hidden=!isPreview();$('disconnectValk').textContent=isPreview()?'Exit preview':'Disconnect';}
  catch(error){$('pairError').textContent=error.message;}
  finally{$('pairButton').disabled=false;}
 };
 $('disconnectValk').onclick=()=>{
- disconnect();changes.clear();recentlyChanged.clear();connected=false;changeHistory=[];pending.clear();fields.clear();cards.clear();$('controls').replaceChildren();
+ disconnect();$('previewBanner').hidden=true;changes.clear();recentlyChanged.clear();connected=false;changeHistory=[];pending.clear();fields.clear();cards.clear();$('controls').replaceChildren();
  $('pairLink').value='';$('connectScreen').hidden=false;document.body.classList.add('unpaired');document.body.classList.remove('online');
  $('side-status').textContent=$('top-status').textContent='Disconnected';$('message').textContent='';sessionLink=location.origin;lanLinks=[];renderSession();
 };
