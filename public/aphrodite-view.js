@@ -6,7 +6,6 @@ export function mountAphrodite(stage,getSettings){
  const toolbar=document.createElement('div');toolbar.className='model-toolbar';
  const rotate=document.createElement('button');rotate.type='button';rotate.textContent='Auto rotate';rotate.setAttribute('aria-pressed','false');rotate.onclick=()=>{auto=!auto;rotate.setAttribute('aria-pressed',String(auto));};
  const reset=document.createElement('button');reset.type='button';reset.textContent='Reset view';reset.onclick=()=>{angle=0;};toolbar.append(rotate,reset);stage.after(toolbar);
- const credit=document.createElement('p');credit.className='model-credit';const link=document.createElement('a');link.href='https://sketchfab.com/3d-models/aphrodite-fortnite-skin-89976a4389ad4e27801e0d0622908db6';link.textContent='Aphrodite · GatoBugadoBR · CC BY 4.0';link.target='_blank';link.rel='noopener';credit.append(link,document.createTextNode(' · Preview mesh with baked vertex colours.'));toolbar.after(credit);
  function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Shader unavailable');return s;}
  async function load(){if(loading||model||failed)return;loading=true;try{
   gl=canvas.getContext('webgl',{alpha:true,antialias:true});if(!gl)throw Error('WebGL is unavailable');

@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readOrder,sortCards} from '../public/card-order.js';
+test('saved order validates, deduplicates and tolerates blocked storage',()=>{assert.deepEqual(readOrder({getItem:()=> '["b",3,"b","a"]'}),['b','a']);assert.deepEqual(readOrder({getItem(){throw Error();}}),[]);assert.deepEqual(readOrder({getItem:()=>'{bad'}),[]);});
+test('known cards restore order and new cards retain their relative order',()=>{const cards=['a','c','b','d'].map(id=>({dataset:{feature:id}}));assert.deepEqual(sortCards(cards,['b','a']).map(c=>c.dataset.feature),['b','a','c','d']);});

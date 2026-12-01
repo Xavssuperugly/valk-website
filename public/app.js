@@ -1,3 +1,4 @@
+import { installCardOrdering } from './card-order.js';
 import { toast } from './toasts.js';
 import { mountAphrodite } from './aphrodite-view.js';
 import { mountOverlayStudio } from './overlay-studio.js';
@@ -9,6 +10,7 @@ import { apiFetch, connect, disconnect, isPaired, isPreview } from './bridge.js'
 'use strict';
 const $=id=>document.getElementById(id),fields=new Map(),cards=new Map(),buttons=new Map(),pending=new Set();
 const changes=new ChangeTracker();
+const addCardOrdering=installCardOrdering($('controls'));
 mountAphrodite($('stage'),()=>({bones:fields.get('preview_bones')?.value,joints:fields.get('skeleton_3d')?.value,thickness:fields.get('preview_bone_thickness')?.value}));
 const refreshOverlays=mountOverlayStudio($('overlayStudio'),id=>connected?fields.get(id):null,(id,value)=>update(id,value));
 let showUnavailable=false;
@@ -189,7 +191,7 @@ function create(f){
   const lo=document.createElement('span'),hi=document.createElement('span');lo.textContent=f.min;hi.textContent=f.max;
   limits.append(lo,hi);root.append(limits);
  }
- card.hex=hex;cards.set(f.id,card);$('controls').append(root);
+ card.hex=hex;cards.set(f.id,card);$('controls').append(root);addCardOrdering(root,f.id,f.label);
 }
 $('undo').onclick=async()=>{const entry=changeHistory.pop();if(!entry)return;try{await update(entry.id,entry.value,false);}catch(e){changeHistory.push(entry);$('message').textContent=e.message;}$('undo').disabled=!connected||!changeHistory.length;};
 $('export').onclick=()=>{const data={version:1,settings:Object.fromEntries([...fields].filter(([,f])=>f.available!==false).map(([id,f])=>[id,f.value]))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='valk-web-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);log('exported settings');};
