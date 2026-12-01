@@ -1,3 +1,5 @@
+import { toast } from './toasts.js';
+import { mountAphrodite } from './aphrodite-view.js';
 import { mountOverlayStudio } from './overlay-studio.js';
 import { categories, categoryFor, sections, sectionFor } from './categories.js';
 import { ChangeTracker } from './change-tracker.js';
@@ -7,6 +9,7 @@ import { apiFetch, connect, disconnect, isPaired, isPreview } from './bridge.js'
 'use strict';
 const $=id=>document.getElementById(id),fields=new Map(),cards=new Map(),buttons=new Map(),pending=new Set();
 const changes=new ChangeTracker();
+mountAphrodite($('stage'),()=>({bones:fields.get('preview_bones')?.value,joints:fields.get('skeleton_3d')?.value,thickness:fields.get('preview_bone_thickness')?.value}));
 const refreshOverlays=mountOverlayStudio($('overlayStudio'),id=>connected?fields.get(id):null,(id,value)=>update(id,value));
 let showUnavailable=false;
 let togglesOnly=false;
@@ -398,7 +401,7 @@ async function poll(){
   const data=await response.json();connected=data.active;
   $('websiteStatus').textContent=data.website_origin?'Paired website: '+data.website_origin:'No hosted website paired.';
   sessionLink=data.session_url||sessionLink;lanLinks=data.lan_urls||[];const signature=JSON.stringify([sessionLink,lanLinks]);if(signature!==sessionSignature){sessionSignature=signature;renderSession();}
-  for(const f of data.fields){const outcome=changes.reconcile(f,data.applied||0,pollVersion);if(outcome.confirmed&&changes.items.size===0)$('message').textContent='Synced with Valk.';if(outcome.expired)$('message').textContent='Valk did not confirm '+f.label+'. Showing its current value.';if(!pending.has(f.id)){const scope=f.id.match(/^w(\d)_/);f.weapon=scope?Number(scope[1]):undefined;fields.set(f.id,f);}if(!cards.has(f.id))create(f);refreshInput(fields.get(f.id));}
+  for(const f of data.fields){const previous=fields.get(f.id);if(previous&&f.type==='toggle'&&!changes.items.has(f.id)&&!pending.has(f.id)&&previous.value!==f.value)toast(f.label+(f.value?' has been enabled':' has been disabled'));const outcome=changes.reconcile(f,data.applied||0,pollVersion);if(outcome.confirmed&&f.type==='toggle')toast(f.label+(f.value?' has been enabled':' has been disabled'));if(outcome.confirmed&&changes.items.size===0)$('message').textContent='Synced with Valk.';if(outcome.expired)$('message').textContent='Valk did not confirm '+f.label+'. Showing its current value.';if(!pending.has(f.id)){const scope=f.id.match(/^w(\d)_/);f.weapon=scope?Number(scope[1]):undefined;fields.set(f.id,f);}if(!cards.has(f.id))create(f);refreshInput(fields.get(f.id));}
   document.body.classList.toggle('online',connected);
   $('side-status').textContent=isPreview()?'Offline preview':connected?'Connected to Valk':'Waiting for Valk';$('top-status').textContent=$('side-status').textContent;
   document.documentElement.style.setProperty('--text-scale',fields.get('text_scale')?.value||1);
