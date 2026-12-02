@@ -1,3 +1,4 @@
+import { mainSwitches, mainSwitchFor } from './main-switches.js';
 import { installCardOrdering } from './card-order.js';
 import { toast } from './toasts.js';
 import { mountAphrodite } from './aphrodite-view.js';
@@ -15,7 +16,7 @@ mountAphrodite($('stage'),()=>({bones:fields.get('preview_bones')?.value,joints:
 const refreshOverlays=mountOverlayStudio($('overlayStudio'),id=>connected?fields.get(id):null,(id,value)=>update(id,value));
 let showUnavailable=false;
 let togglesOnly=false;
-const MAIN_SWITCHES=new Set(['radar','chests','ammo','player_list','bone_lines','head_markers','tracers','offscreen_arrows','top_players','spectators','crosshair','status_strip']);
+const MAIN_SWITCHES=new Set(['aim_active','trigger_active','boxes','radar','chests','ammo','player_list','bone_lines','head_markers','tracers','offscreen_arrows','top_players','spectators','crosshair','status_strip']);
 let enabledOnly=false,connected=false,changeHistory=[],importing=false,weapon=0,panicking=false,consoleOpen=false,capturing=false;
 let active='Aimbot',activeSection='Essentials';
 const fieldCategory=f=>sectionFor(f)==='On-screen'?'Misc':categoryFor(f.group);
@@ -40,6 +41,7 @@ categories.forEach(addGroup);
 
 function filter(){
  const query=$('search').value.trim().toLowerCase(),custom=active==='Profile'||activeSection==='Connection';
+ $('mainSwitches').hidden=!mainSwitches.some(f=>f.category===active&&f.section===activeSection);
  $('controls').hidden=custom;$('presets').hidden=!!query||active!=='Misc'||activeSection!=='Personalise';
  $('previewPanel').hidden=!!query||active!=='Visuals'||activeSection!=='Composition';
  $('radarPanel').hidden=true;
@@ -56,7 +58,8 @@ function filter(){
   const scoped=f.weapon===undefined||f.weapon===weapon||!!query;
   const collection=$('collectionFilter').value;
   const inCollection=collection==='all'||collection==='pinned'&&favourites.has(id)||collection==='recent'&&recentlyChanged.has(id);
-  const visible=match&&inCollection&&scoped&&(!togglesOnly||f.type==='toggle')&&(showUnavailable||f.available!==false)&&(!enabledOnly||(f.type==='toggle'&&f.value));
+  const master=mainSwitchFor(id);
+  const visible=master ? master.category===active&&master.section===activeSection : match&&inCollection&&scoped&&(!togglesOnly||f.type==='toggle')&&(showUnavailable||f.available!==false)&&(!enabledOnly||(f.type==='toggle'&&f.value));
   c.root.hidden=!visible;if(visible)shown++;
  }
  for(const [name,b] of buttons){b.setAttribute('aria-pressed',String(!query&&active===name));b.lastChild.textContent=[...fields.values()].filter(f=>(showUnavailable||f.available!==false)&&fieldCategory(f)===name).length;}
@@ -102,6 +105,7 @@ document.addEventListener('pointerup',()=>cursor.style.scale='1');
 function paintRange(input){const min=Number(input.min),max=Number(input.max),value=Number(input.value);const percent=max>min?Math.max(0,Math.min(100,(value-min)/(max-min)*100)):0;input.style.setProperty('--range-fill',percent+'%');}
 function refreshInput(f){
  const c=cards.get(f.id);if(!c||pending.has(f.id))return;
+ if(mainSwitchFor(f.id)){c.root.classList.toggle('unavailable',f.available===false);c.root.querySelector('.group-label').textContent=f.available===false?'Update Valk and reconnect to enable this switch':'Main switch';}
  for(const el of c.inputs)el.disabled=!connected||f.available===false;
  if(c.editing||(document.activeElement&&c.inputs.includes(document.activeElement)))return;
  if(f.type==='toggle')c.inputs[0].checked=f.value;
@@ -191,7 +195,9 @@ function create(f){
   const lo=document.createElement('span'),hi=document.createElement('span');lo.textContent=f.min;hi.textContent=f.max;
   limits.append(lo,hi);root.append(limits);
  }
- card.hex=hex;cards.set(f.id,card);$('controls').append(root);addCardOrdering(root,f.id,f.label);
+ card.hex=hex;cards.set(f.id,card);
+ const master=mainSwitchFor(f.id);
+ if(master){root.classList.add('main-switch-card');$('mainSwitches').append(root);}else{$('controls').append(root);addCardOrdering(root,f.id,f.label);}
 }
 $('undo').onclick=async()=>{const entry=changeHistory.pop();if(!entry)return;try{await update(entry.id,entry.value,false);}catch(e){changeHistory.push(entry);$('message').textContent=e.message;}$('undo').disabled=!connected||!changeHistory.length;};
 $('export').onclick=()=>{const data={version:1,settings:Object.fromEntries([...fields].filter(([,f])=>f.available!==false).map(([id,f])=>[id,f.value]))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='valk-web-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);log('exported settings');};
@@ -403,6 +409,7 @@ async function poll(){
   const data=await response.json();connected=data.active;
   $('websiteStatus').textContent=data.website_origin?'Paired website: '+data.website_origin:'No hosted website paired.';
   sessionLink=data.session_url||sessionLink;lanLinks=data.lan_urls||[];const signature=JSON.stringify([sessionLink,lanLinks]);if(signature!==sessionSignature){sessionSignature=signature;renderSession();}
+  for(const definition of mainSwitches)if(!data.fields.some(f=>f.id===definition.id))data.fields.push({...definition,type:'toggle',available:false,value:false});
   for(const f of data.fields){const previous=fields.get(f.id);if(previous&&f.type==='toggle'&&!changes.items.has(f.id)&&!pending.has(f.id)&&previous.value!==f.value)toast(f.label+(f.value?' has been enabled':' has been disabled'));const outcome=changes.reconcile(f,data.applied||0,pollVersion);if(outcome.confirmed&&f.type==='toggle')toast(f.label+(f.value?' has been enabled':' has been disabled'));if(outcome.confirmed&&changes.items.size===0)$('message').textContent='Synced with Valk.';if(outcome.expired)$('message').textContent='Valk did not confirm '+f.label+'. Showing its current value.';if(!pending.has(f.id)){const scope=f.id.match(/^w(\d)_/);f.weapon=scope?Number(scope[1]):undefined;fields.set(f.id,f);}if(!cards.has(f.id))create(f);refreshInput(fields.get(f.id));}
   document.body.classList.toggle('online',connected);
   $('side-status').textContent=isPreview()?'Offline preview':connected?'Connected to Valk':'Waiting for Valk';$('top-status').textContent=$('side-status').textContent;
@@ -434,7 +441,7 @@ $('pairForm').onsubmit=async event=>{
  finally{$('pairButton').disabled=false;}
 };
 $('disconnectValk').onclick=()=>{
- disconnect();$('previewBanner').hidden=true;changes.clear();recentlyChanged.clear();connected=false;changeHistory=[];pending.clear();fields.clear();cards.clear();$('controls').replaceChildren();
+ disconnect();$('previewBanner').hidden=true;changes.clear();recentlyChanged.clear();connected=false;changeHistory=[];pending.clear();fields.clear();cards.clear();$('controls').replaceChildren();$('mainSwitches').replaceChildren();
  $('pairLink').value='';$('connectScreen').hidden=false;document.body.classList.add('unpaired');document.body.classList.remove('online');
  $('side-status').textContent=$('top-status').textContent='Disconnected';$('message').textContent='';sessionLink=location.origin;lanLinks=[];renderSession();
 };
