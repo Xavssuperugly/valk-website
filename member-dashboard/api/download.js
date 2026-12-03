@@ -1,0 +1,1 @@
+module.exports=(req,res)=>{res.setHeader('Cache-Control','no-store');res.status(403).json({error:'LICENSE_REQUIRED',message:'Downloads require a registered licence. Licence activation is not available yet.'});};
